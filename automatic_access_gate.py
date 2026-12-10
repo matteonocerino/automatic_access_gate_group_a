@@ -10,11 +10,13 @@ from automatic_access_gate_error import AutomaticAccessGateError
 class AutomaticAccessGate:
     PIR_PIN = 11    # pin fisico (BOARD) collegato all'OUT del PIR
     SERVO_PIN = 12  # pin fisico (BOARD) collegato al segnale del servo
+    BUTTON_PIN = 13  # pin fisico (BOARD) collegato al pulsante
     SERVO_FREQ = 50  # Hz
 
     def __init__(self):
         GPIO.setmode(GPIO.BOARD)
         GPIO.setup(self.PIR_PIN, GPIO.IN)
+        GPIO.setup(self.BUTTON_PIN, GPIO.IN, pull_up_down=GPIO.PUD_DOWN)
 
         GPIO.setup(self.SERVO_PIN, GPIO.OUT)
         self.servo = GPIO.PWM(self.SERVO_PIN, self.SERVO_FREQ)
@@ -53,7 +55,8 @@ class AutomaticAccessGate:
             self.set_gate_angle(0.0)
 
     def close_gate_override(self) -> None:
-        pass
+        if GPIO.input(self.BUTTON_PIN) == GPIO.HIGH:
+            self.set_gate_angle(0.0)
 
     def cleanup(self) -> None:
         self.servo.stop()
