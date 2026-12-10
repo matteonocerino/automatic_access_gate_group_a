@@ -16,9 +16,10 @@ def main():
         while True:
             try:
                 #########################################
-                pass # REMOVE THIS LINE
-                ####### IMPLEMENT YOUR CODE HERE ########
-
+                gate.update_gate()
+                gate.close_gate_override()
+                status = "OPEN" if gate.gate_open else "CLOSED"
+                print(f"Gate: {status} | Angle: {gate.gate_angle:.1f}°")
                 #########################################
             except AutomaticAccessGateError as e:
                 print(f"[FAULT] {e}")
