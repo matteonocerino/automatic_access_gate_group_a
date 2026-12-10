@@ -1,3 +1,5 @@
+import math
+
 try:
     import RPi.GPIO as GPIO
 except (ImportError, RuntimeError):
@@ -6,11 +8,24 @@ from automatic_access_gate_error import AutomaticAccessGateError
 
 
 class AutomaticAccessGate:
-    PIR_PIN = 11
+    PIR_PIN = 11    # pin fisico (BOARD) collegato all'OUT del PIR
+    SERVO_PIN = 12  # pin fisico (BOARD) collegato al segnale del servo
+    SERVO_FREQ = 50  # Hz
 
     def __init__(self):
         GPIO.setmode(GPIO.BOARD)
         GPIO.setup(self.PIR_PIN, GPIO.IN)
+
+        GPIO.setup(self.SERVO_PIN, GPIO.OUT)
+        self.servo = GPIO.PWM(self.SERVO_PIN, self.SERVO_FREQ)
+        self.servo.start(self._angle_to_duty(0.0))
+        self.gate_angle = 0.0
+        self.gate_open = False
+
+    @staticmethod
+    def _angle_to_duty(angle: float) -> float:
+        # 0° -> 2.5% (0.5 ms), 180° -> 12.5% (2.5 ms) su un periodo di 20 ms
+        return 2.5 + angle / 18.0
 
     def is_person_detected(self) -> bool:
         reading = GPIO.input(self.PIR_PIN)
@@ -21,7 +36,15 @@ class AutomaticAccessGate:
         raise AutomaticAccessGateError(f"Invalid PIR sensor reading: {reading}")
 
     def set_gate_angle(self, angle: float) -> None:
-        pass
+        if (isinstance(angle, bool)
+                or not isinstance(angle, (int, float))
+                or not math.isfinite(angle)
+                or not 0.0 <= angle <= 180.0):
+            raise AutomaticAccessGateError(f"Invalid gate angle: {angle!r}")
+
+        self.servo.ChangeDutyCycle(self._angle_to_duty(angle))
+        self.gate_angle = float(angle)
+        self.gate_open = angle > 0.0
 
     def update_gate(self) -> None:
         pass
@@ -30,4 +53,5 @@ class AutomaticAccessGate:
         pass
 
     def cleanup(self) -> None:
+        self.servo.stop()
         GPIO.cleanup()
